@@ -1,0 +1,8 @@
+^\.github$
+^CITATION\.cff$
+^LICENSE\.md$
+^\.gitignore$
+^.*\.Rcheck$
+^.*\.tar\.gz$
+\.DS_Store$
+^.*Rplots\.pdf$

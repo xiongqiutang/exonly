@@ -1,0 +1,48 @@
+Package: exonly
+Title: Detect cDNA Transgenes and Exon Deletions from ATAC Cut Sites
+Version: 0.99.0
+Authors@R: person("Qiutang", "Xiong", role = c("aut", "cre"), email = "xiongqiutang@gmail.com")
+Description: Finds which gene is genetically modified in a sample from single-cell ATAC fragment
+    files of that sample and of a control. A cDNA transgene has no introns, so it adds Tn5 cut
+    sites to the exons of the gene it carries and not to its introns; a knockout removes those of
+    the exons that are deleted. The package measures both with the exon:intron cut-site odds
+    ratio, screens all genes for a transgene or for a deletion without being told which gene to
+    look at, and writes the tables, the figures and a report. A second report describes the cut
+    sites of one gene of interest.
+License: MIT + file LICENSE
+URL: https://github.com/xiongqiutang/exonly
+BugReports: https://github.com/xiongqiutang/exonly/issues
+biocViews: Software, ATACSeq, SingleCell, Epigenetics, FunctionalGenomics, Sequencing, QualityControl
+Encoding: UTF-8
+Depends: R (>= 4.4.0)
+Imports:
+    stats,
+    utils,
+    grid,
+    grDevices,
+    data.table (>= 1.14.0),
+    GenomeInfoDb,
+    GenomicRanges,
+    IRanges,
+    Rsamtools,
+    S4Vectors,
+    ragg,
+    tools
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    markdown,
+    ggplot2,
+    systemfonts,
+    ensembldb,
+    AnnotationFilter,
+    GenomicFeatures,
+    txdbmaker,
+    png,
+    rtracklayer,
+    hdf5r,
+    EnsDb.Mmusculus.v79
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+VignetteBuilder: knitr

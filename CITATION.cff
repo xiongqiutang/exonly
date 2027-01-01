@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "exonly: Detect cDNA Transgenes and Exon Deletions from ATAC Cut Sites"
+authors:
+  - family-names: "Xiong"
+    given-names: "Qiutang"
+version: 0.99.0
+license: MIT
+repository-code: "https://github.com/xiongqiutang/exonly"

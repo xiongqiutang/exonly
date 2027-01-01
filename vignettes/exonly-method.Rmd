@@ -1,0 +1,197 @@
+<!--
+%\VignetteIndexEntry{From two fragment files to a report, and how the method works}
+%\VignetteEngine{knitr::knitr}
+%\VignetteEncoding{UTF-8}
+-->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
+options(width = 95, digits = 4)
+```
+
+# From two fragment files to a report, and how the method works
+
+`exonly` finds which gene is genetically modified in a sample from its ATAC cut sites. A cDNA construct has no
+introns, so a transgene adds cut sites to the exons of the gene it carries and none to its introns; a knockout
+takes cut sites away from the exons that are deleted. Both are measured with one number, the **exon:intron
+cut-site odds ratio**: exonic over intronic cut sites in the test sample, divided by the same in a control.
+
+## What it takes
+
+* Two **fragment files**, one of the control and one of the test sample, compressed with `bgzip` and indexed
+  with `tabix`, as Cell Ranger ATAC writes them.
+* An **annotation** of the genome the reads were aligned to: a GTF or GFF3 file, or an `EnsDb` package. Reading a
+  GTF needs the package `rtracklayer`: `BiocManager::install("rtracklayer")`.
+* If only some cells are to be counted, their **barcodes**.
+
+## In one call
+
+```{r, eval = FALSE}
+library(exonly)
+exonly_run("wt_fragments.tsv.gz", "tg_fragments.tsv.gz", "GRCm38.gtf", "transgene", dir = "out")
+exonly_run("wt_fragments.tsv.gz", "ko_fragments.tsv.gz", "GRCm38.gtf", "knockout", dir = "out_ko")
+```
+
+The control comes first. Two samples that are swapped give a clean negative result, because the screens look
+for what the second one has gained or lost. The folder then holds the report (a PDF), `tables/`, `figures/` and
+`counts.rds`.
+
+The rest of this page runs on a small made-up data set, which `exonly_example()` writes in a second: a control,
+a sample with a transgene of `GENE010`, and a sample in which exon 2 of `GENE021` is deleted. Every number below is
+synthetic.
+
+```{r}
+library(exonly)
+ex <- exonly_example()
+head(ex$annotation, 3)
+```
+
+# A transgene, step by step
+
+The feature table cuts every gene into its exons and introns, and the two samples are checked against it before
+anything is counted.
+
+```{r}
+features <- exonly_features(exonly_annotation(ex$annotation))
+control  <- exonly_fragments(ex$control, name = "WT")       # barcodes = <cells> counts only those
+tg       <- exonly_fragments(ex$transgenic, name = "Tg")
+checked  <- exonly_check(tg, features, time = FALSE, verbose = FALSE)
+table(checked$status)
+
+counts <- exonly_counts(control, tg, features, exon_pairs = TRUE)
+counts[counts$gene == "GENE010", ]
+```
+
+## The odds ratio
+
+Four counts of a gene are needed: exons and introns, in the control and in the test sample.
+
+```{r}
+x <- counts[counts$gene == "GENE010", ]
+n <- function(sample, class) sum(x[[sample]][x$cls == class])
+exonly_odds_ratio(n("ctrl", "exon"), n("ctrl", "intron"), n("tg", "exon"), n("tg", "intron"))
+```
+
+The exons gained cut sites and the introns did not. A difference in sequencing depth changes exons and introns
+alike and cancels out. (`exonly_odds_ratio()` takes the normal deviate of its interval from `qnorm(0.975)`; the
+tables of the screen use 1.96, so the limits differ in the sixth significant figure.)
+
+## Is there a copy without introns?
+
+An odds ratio above one says that the exons gained cut sites; it does not say that they lie side by side. A cDNA
+has no introns, so a short fragment of it can begin in one exon and end in another. Aligned to the genome, its two
+ends lie on either side of an intron. Genomic DNA gives such a fragment only when the fragment is longer than
+the intron.
+
+```{r}
+j <- exonly_joined(attr(counts, "exonly_pairs"))
+attr(j, "limit")
+j[j$gene %in% c("GENE010", "GENE011"), c("gene", "joined_ctrl", "exonic_ctrl", "joined_tg", "exonic_tg", "p_background", "p_control")]
+```
+
+The first number is the **limit**: 99% of the fragments of this pair are no longer than that. A fragment that joins
+two exons with at least that much intron between them counts as **exon-joining**. One that joins two exons with less
+intron between them could have come from genomic DNA, so it is left out of both counts. A gene whose introns
+together are shorter than the limit cannot be examined this way.
+
+Two tests follow, and they guard against different things:
+
+* `p_background` compares the gene with the **other genes of the same sample**. A few fragments are longer than the
+  limit, so every gene can have an exon-joining fragment; the question is whether this one has more than that. The
+  P value is multiplied by the number of genes tested.
+* `p_control` compares the gene with **itself in the control sample**. Some genes have a copy without introns by
+  nature. Such a copy is in both samples, and this test removes it.
+
+## The screen
+
+Step 1 ranks every testable gene by its odds ratio, relative to the scatter among all genes, and passes the ten
+highest on. Step 2 asks of each of them whether both tests above are passed. Nothing in either step is told which
+gene to look at.
+
+```{r}
+s <- exonly_screen_transgene(counts)
+s
+s$result[1:3, c("rank", "gene", "odds_ratio", "z", "joined_ctrl", "joined_tg", "exonic_tg", "verdict")]
+```
+
+Step 1 never decides: some gene ranks first in every pair of samples, with or without a transgene. And no call is
+not one answer but two. `"not detected"` is given when the two samples are comparable, and `"no conclusion"` when
+they are not, which is what the excess scatter *A* is for.
+
+The interval of an odds ratio is narrower than the spread actually seen between genes. So the spread of the log odds
+ratio is fitted against its standard error, `A + B × se`, in twelve windows with the same number of genes, and each
+gene's log odds ratio is divided by the spread at its own depth. *A* is the scatter that is left when the counting
+error is zero. Two samples that differ in nothing but the transgene have almost none; samples that differ in cell type
+or cell state have much more, and a transgene can be lost in it. *A* and *B* are properties of the two samples and are
+fitted anew for every pair.
+
+What the screen can find follows from its premise: a **cDNA**, present in the cell as **DNA**, of the **same species**
+as the genome the reads were aligned to. What a call cannot exclude is a natural copy without introns that the
+transgenic sample has and the control does not.
+
+# A knockout, step by step
+
+The odds ratio of a whole gene moves little when one exon is deleted, because its other exons dilute the loss. So the
+knockout screen works on **windows**: every coding exon with 150 bp on either side, compared with the rest of its own
+gene.
+
+```{r}
+ko <- exonly_fragments(ex$knockout, name = "KO")
+w  <- exonly_windows(control, ko, features)
+w[w$gene == "GENE021", c("gene", "id", "ctrl", "tg", "rest_ctrl", "rest_tg")]
+```
+
+**Step 1: has the window lost more than half of its cut sites?** A window with seven cut sites in the control and none
+in the test sample says nothing, and a genome has thousands of those. So the *upper limit* of the exact interval of
+the odds ratio must be below 0.5, with the tail divided by the number of windows tested. A gene is its window with the
+lowest limit, and it must be among the ten lowest. One half is a stated limit: a deletion carried by more than
+half of the cells takes more than half of the cut sites. Where the rest of a gene holds fewer than 100 cut sites, as
+when the whole gene is deleted, the DNA within 25 kb of the gene takes its place.
+
+**Step 2: is DNA missing, or did open chromatin close?** DNA that is still there keeps yielding what ordinary DNA
+yields nearby, so a window that holds significantly less than half of that **background** is *empty*. And a peak
+closes over its own width, about a kilobase, while a deletion lowers everything it covers: when the bins around the
+window that are below half of the control run on for 3 kb or more, the stretch is *long*. Either sign makes the gene a
+`KNOCKOUT`. A gene that passed step 1 with neither is a `candidate`.
+
+```{r}
+k <- exonly_screen_knockout(w)
+k
+```
+
+A window is called by the exon of the transcript it lies in: `E4` is the transcript's fourth exon, whether or not the
+three before it carry coding sequence.
+
+The screen does not see a point mutation, a frameshift, a deletion that leaves the coding exons alone, or an allele
+recombined in a minority of the cells. It cannot tell a deletion from a region of open chromatin several kilobases long
+that closes as a whole. Six of its settings were fixed after the rule had been tried on pairs whose knockout was
+known, so how often it is right on those pairs is not a measure of its accuracy:
+
+```{r}
+d <- exonly_defaults("knockout")
+d[d$status == "amended", c("parameter", "value")]
+```
+
+# What is written
+
+```{r, eval = FALSE}
+exonly_screen_export(s, "out")                                                 # report, tables and figures
+exonly_gene_report(counts, "GENE010", control, tg, features, dir = "out")      # one gene, described
+```
+
+| Verdict | Meaning |
+|---|---|
+| `TRANSGENE`, `KNOCKOUT` | both steps of the screen passed |
+| `candidate` (knockout) | cut sites are lost, but a loss of DNA is not confirmed |
+| `not detected` | not passed |
+| `no conclusion` (transgene) | not passed, and the two samples differ too much for that to mean anything |
+
+`exonly_screen_transgene(counts, gene = "MYGENE")` and `exonly_screen_knockout(w, gene = "MYGENE")` report a gene you name
+whatever its rank; it is called only if it passes step 1 like every other gene. `exonly_gene_report()` describes the cut
+sites of one gene and does not call.
+
+# Session
+
+```{r}
+sessionInfo()
+```
