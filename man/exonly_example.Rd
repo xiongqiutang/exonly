@@ -28,8 +28,8 @@ One chromosome of 1.6 Mb with 260 genes of three coding exons of 300 bp and two 
 Every second gene is on the minus strand. The fragments are 40 to 300 bp long and lie at random, more densely
 in some genes than in others. The transgenic sample also has 150 fragments of the cDNA of \code{GENE010}, put back
 on the genome as an aligner does it; in the knockout sample no fragment touches exon 2 of \code{GENE021} or the
-400 bp on either side of it. The random numbers are the same each time, and the state of the random number
-generator of the session is left as it was.
+400 bp on either side of it. The random numbers are the same each time and come from a generator of their own, so
+those of the session are not touched.
 }
 \examples{
 ex <- exonly_example()

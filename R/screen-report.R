@@ -185,7 +185,7 @@
   rows <- list(); tail <- character()
   if (!is.null(lines)) tail <- lines
   else {
-    for (side in 1:2) {
+    for (side in seq_len(2L)) {
       libs <- src[[c("control", "test")[side]]]
       for (j in seq_along(libs)) rows[[length(rows) + 1L]] <- c(
         if (j == 1L) .exonly_report_cap(samples[side]) else "", .exonly_report_fit(libs[[j]]$name, 16L, "start"),
@@ -467,7 +467,7 @@ exonly_screen_report <- function(x, dir = NULL, prefix = "", samples = NULL, not
   ## ---- the figures of the two steps, and of each gene called ------------------------------------------
   f1 <- figures[c("transgene_genes", "transgene_calibration", "transgene_ranking")]
   c1 <- list("Exon:intron cut-site ratio", "Observed scatter and counting error", sprintf("The %d highest z-scores (above the dashed line)", m$top))
-  joined <- need[-(1:4)]
+  joined <- need[-seq_len(4L)]
   ev <- c(.exonly_report_rows("Step 1: all testable genes", f1, c1, P),
           .exonly_report_rows("Step 2: exon-joining fragments", figures["transgene_candidates"],
                               list(sprintf("Share of exon-joining fragments, %d candidates%s", m$top,

@@ -112,6 +112,8 @@ print.exonly_page <- function(x, ...) {
 #' @section Axes:
 #' Scales and ticks are separate functions: [exonly_axis_map()], [exonly_nice()], [exonly_ticklab()],
 #' [exonly_decade_labels()] and [exonly_title_offset()].
+#' @return The pen: a list of the functions and values under *What a pen carries*. Each drawing function draws and returns
+#'   `NULL` invisibly; `ux()`, `uy()` and `pt()` return a grid unit or a number, and `cm()` a string.
 #' @name exonly_pen
 #' @seealso [exonly_panel()], [exonly_style()]
 NULL

@@ -51,7 +51,7 @@
     stop(what, "$cls must be exactly \"exon\" or \"intron\"; found ",
          paste0("\"", utils::head(bad, 5L), "\"", collapse = ", "),
          ". The sums are taken by string comparison, so any other spelling counts as neither and ",
-         "comes back as a plausible zero rather than an error.", call. = FALSE)
+         "comes back as a plausible zero and nothing stops.", call. = FALSE)
   for (v in c("ctrl", "tg")) {
     x <- d[[v]]
     if (!is.numeric(x))
@@ -195,10 +195,9 @@ exonly_genes <- function(counts,
       data.table::set(out, i = which(use), j = "z",
                       value = exonly_score(log(out$odds_ratio[use]), out$se[use], cal))
     } else {
-      message(sprintf(paste("exonly_genes(): %d testable gene(s), fewer than the %d the",
-                            "calibration needs for %d windows, so z is NA. The odds ratio and its",
-                            "interval are the per-gene statement; z is a genome-scale one."),
-                      sum(use), 20L * as.integer(n_windows), as.integer(n_windows)))
+      message("exonly_genes(): ", sum(use), " testable gene(s), fewer than the ", 20L * as.integer(n_windows), " the ",
+              "calibration needs for ", as.integer(n_windows), " windows, so z is NA. The odds ratio and its ",
+              "interval are the per-gene statement; z is a genome-scale one.")
     }
   }
   data.table::setattr(out, "exonly_calibration", cal)

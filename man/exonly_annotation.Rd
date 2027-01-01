@@ -5,6 +5,7 @@
 \alias{exonly_annotation.data.frame}
 \alias{exonly_annotation.EnsDb}
 \alias{exonly_annotation.character}
+\alias{exonly_annotation.GRanges}
 \alias{exonly_annotation.TxDb}
 \alias{exonly_annotation}
 \alias{exonly_annotation.default}
@@ -17,6 +18,8 @@
 
 \method{exonly_annotation}{character}(x, ...)
 
+\method{exonly_annotation}{GRanges}(x, ...)
+
 \method{exonly_annotation}{TxDb}(x, gene_map = NULL, ...)
 
 exonly_annotation(x, ...)
@@ -26,7 +29,7 @@ exonly_annotation(x, ...)
 \method{print}{exonly_annotation}(x, ...)
 }
 \arguments{
-\item{x}{An \code{EnsDb}, a \code{TxDb}, a path to a GTF or GFF3 file, or a \code{data.frame}.}
+\item{x}{An \code{EnsDb}, a \code{TxDb}, a path to a GTF or GFF3 file, a \code{GRanges} read from one, or a \code{data.frame}.}
 
 \item{...}{Passed to the method.}
 
@@ -77,6 +80,10 @@ lines of a GTF leave out the stop codon, which an \code{EnsDb} includes. The \co
 joined to the \code{CDS}, and blocks that touch or overlap are merged. Without that the last coding block and
 the intron beside it would be off by 3 bp in nearly every gene. Only protein-coding transcripts are
 kept; a file that does not state the biotype of its transcripts gives a warning.
+
+\item \code{exonly_annotation(GRanges)}: A \code{GRanges} as \code{rtracklayer::import()} reads it from a GTF or GFF3 file, or one put
+together in another way with the same columns: \code{type} (\code{CDS}, \code{exon}), and for a GTF \code{transcript_id},
+\code{gene_id} or \code{gene_name}, and \code{transcript_biotype}. It is treated as the file is.
 
 \item \code{exonly_annotation(TxDb)}: A \code{TxDb}. It needs \code{gene_map}, because a TxDb holds gene ids and no symbols,
 and because its \code{TXTYPE} is the feature type of the GFF file and not the biotype: a filter for

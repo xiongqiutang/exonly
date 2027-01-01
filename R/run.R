@@ -43,12 +43,11 @@
 #' r$screen
 #' list.files(d)
 #'
-#' ## with files of your own: chosen cells, the names and the accession the report prints, and a gene of interest
-#' \dontrun{
-#' wt <- exonly_fragments("wt_fragments.tsv.gz", barcodes = wt_cells, name = "WT")
-#' ko <- exonly_fragments("ko_fragments.tsv.gz", barcodes = ko_cells, name = "KO", accession = "GSE000000")
-#' exonly_run(wt, ko, "GRCm38.gtf", "knockout", dir = "out_ko", gene = "MYGENE")
-#' }
+#' ## only some of the cells, under names of your own, and one gene reported whatever its rank
+#' cells <- sprintf("CELL%03d-1", seq_len(150))
+#' wt <- exonly_fragments(ex$control, barcodes = cells, name = "WT")
+#' ko <- exonly_fragments(ex$knockout, barcodes = cells, name = "KO")
+#' exonly_run(wt, ko, ex$annotation, "knockout", dir = file.path(tempdir(), "exonly-ko"), gene = ex$deleted, quiet = TRUE)
 #' @export
 exonly_run <- function(control, test, annotation, kind, dir, gene = NULL, samples = NULL,
                        missing_contigs = c("error", "drop"), quiet = FALSE, ...) {
@@ -91,7 +90,7 @@ exonly_run <- function(control, test, annotation, kind, dir, gene = NULL, sample
   one <- if (!is.null(gene))
     exonly_gene_report(counts, gene, control, test, features = features, annotation = if (given) NULL else annotation,
                        dir = dir, samples = samples, quiet = quiet)
-  if (!quiet) print(s)
+  if (!quiet) message(paste(utils::capture.output(s), collapse = "\n"))
   invisible(list(features = features, counts = counts, screen = s,
                  files = unname(c(rds, out$tables, attr(out$figures, "files"), out$report, attr(one, "files")))))
 }

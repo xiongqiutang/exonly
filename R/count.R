@@ -450,12 +450,13 @@ exonly_counts <- function(control, test, features, batch = 150L, validate = TRUE
     return(invisible(NULL))
   }
   if (identical(a, b)) return(invisible(NULL))
+  from <- function(h) if (is.null(h$reference$path)) "" else sprintf("  (%s)", h$reference$path)
   stop("the control and the test library were aligned to DIFFERENT references, so their features ",
        "are not the same intervals and the two count columns cannot be compared row by row:\n  ",
        control$name, ": reference_fasta_hash=", a,
-       if (!is.null(control$reference$path)) paste0("  (", control$reference$path, ")") else "",
+       from(control),
        "\n  ", test$name, ": reference_fasta_hash=", b,
-       if (!is.null(test$reference$path)) paste0("  (", test$reference$path, ")") else "",
+       from(test),
        "\nThe quotient of two such columns is a plausible number and nothing downstream can tell ",
        "it from a result, which is why this is refused here. Re-align one library to the other's ",
        "reference, or count the two separately with exonly_count() if you mean to compare ",

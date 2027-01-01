@@ -153,15 +153,14 @@ exonly_fragments <- function(path, index = NULL, barcodes = NULL, name = NULL, o
 
   tf <- Rsamtools::TabixFile(path, index = idx$index)
   ## Reads the index only, so it is cheap for a remote file too. An unreachable URL fails here.
+  advice <- if (remote) paste0("\nFor a remote file this is usually a 404, a redirect or a rate-limit. Check the URL in a ",
+                               "browser, or download the index and pass index = <local .tbi>.")
+            else "\nRebuild the index with `tabix -p bed <file>`."
   contigs <- tryCatch(as.character(Rsamtools::seqnamesTabix(tf)),
                       error = function(e)
                         stop("could not read the tabix index for\n  ", path, "\nindex: ",
                              idx$index, "\nhtslib says: ", conditionMessage(e),
-                             if (remote)
-                               paste0("\nFor a remote file this is usually a 404, a redirect or a",
-                                      " rate-limit. Check the URL in a browser, or download the",
-                                      " index and pass index = <local .tbi>.")
-                             else "\nRebuild the index with `tabix -p bed <file>`.",
+                             advice,
                              call. = FALSE))
   if (!length(contigs))
     stop("the tabix index for\n  ", path, "\nnames no contigs at all, so no query can match. ",

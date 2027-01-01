@@ -49,7 +49,7 @@
 ## The profile: the gene from its first exon to its last with a margin, in at most 160 bins of a round width.
 .exonly_gene_profile <- function(control, test, seqn, start, end) {
   span <- max(end) - min(start) + 1; mar <- max(500, 0.15 * span); need <- (span + 2 * mar) / 160
-  r <- as.vector(outer(c(1, 2, 5), 10^(1:6))); w <- as.integer(r[r >= need][1L])
+  r <- as.vector(outer(c(1, 2, 5), 10^seq_len(6L))); w <- as.integer(r[r >= need][1L])
   from <- as.integer(max(0, (min(start) - mar) %/% w * w)); to <- as.integer(ceiling((max(end) + mar) / w) * w)
   s <- list(.exonly_gene_sites(control, seqn, from + 1L, to), .exonly_gene_sites(test, seqn, from + 1L, to))
   n <- (to - from) %/% w; tab <- lapply(s, function(v) tabulate((v - from - 1L) %/% w + 1L, n))
@@ -142,9 +142,9 @@
   pen$pline(mx, y1 - h(B$ctrl), pen$INK, 0.6); pen$pline(mx, y1 - h(B$tg), pen$READ, 1.0)
   pen$seg(0, y0, 0, y1); pen$seg(0, y1, Q, y1)
   for (t in tk) { pen$seg(-1, y1 - h(t), 0, y1 - h(t)); pen$txt(num(t), -1.8, y1 - h(t), hjust = 1) }
-  x <- 0
-  key <- function(col, lwd, s, lty = 1, y = 1.2) { pen$seg(x, y, x + 5, y, col, lwd, lty = lty); pen$txt(s, x + 6, y); x <<- x + 6 + tl$tw(s) + 5 }
-  key(pen$INK, 0.6, cap(samples[1])); key(pen$READ, 1.0, cap(samples[2])); if (!is.null(line)) key(pen$INT, 0.6, sprintf("background, %s", samples[2]), "42")
+  ## one entry of the legend, a line and its name from x on; returns where the next one begins
+  key <- function(x, col, lwd, s, lty = 1, y = 1.2) { pen$seg(x, y, x + 5, y, col, lwd, lty = lty); pen$txt(s, x + 6, y); x + 6 + tl$tw(s) + 5 }
+  x <- key(0, pen$INK, 0.6, cap(samples[1])); x <- key(x, pen$READ, 1.0, cap(samples[2])); if (!is.null(line)) key(x, pen$INT, 0.6, sprintf("background, %s", samples[2]), "42")
   ## the ratio, bin by bin; one of a few cut sites says nothing, so a bin with fewer than 5 in both samples together has no dot
   lim <- 8; v <- pmin(pmax((B$tg + 0.5) / (B$ctrl + 0.5), 1 / lim), lim); y <- function(u) yr - RR / 2 - RR / 2 * log(u) / log(lim); shown <- B$ctrl + B$tg >= 5
   ## a bin lies in what its middle lies in, or in the exon whose middle it holds: in a long gene the bins are wider than the exons
@@ -161,7 +161,7 @@
   for (t in list(list(1 / 8, "\u2264 1/8"), list(0.5, "1/2"), list(1, "1"), list(2, "2"), list(8, "\u2265 8"))) { pen$seg(-1, y(t[[1L]]), 0, y(t[[1L]])); pen$txt(t[[2L]], -1.8, y(t[[1L]]), hjust = 1) }
   yk <- yr - RR - 1.9; x <- 0.6
   for (q in look) { dot(x, yk, q); pen$txt(q[[1L]], x + 1.3, yk); x <- x + 1.3 + tl$tw(q[[1L]]) + 3.5 }
-  key(pen$INT, 0.6, sprintf("%s, %.2f", ref[[2L]], ref[[1L]]), y = yk)
+  key(x, pen$INT, 0.6, sprintf("%s, %.2f", ref[[2L]], ref[[1L]]), y = yk)
   xt <- -max(10.4, 1.8 + max(vapply(num(tk), tl$tw, 0)) + 1.6)                      # clear of the longest number
   pen$txtv("Tn5 cut sites", xt - 2.6, y0 + TR / 2); pen$txtv(sprintf("per %s bp", num(w)), xt, y0 + TR / 2)
   pen$txtv(cap(samples[2]), xt - 2.6, yr - RR / 2); pen$txtv(sprintf("/ %s", samples[1]), xt, yr - RR / 2)
@@ -188,7 +188,7 @@
   }
   for (i in seq_along(o)) pen$txt(e$lab[o[i]], xl[i], yg + 2.8, col = if (e$hit[o[i]]) pen$ACC else pen$TXT, hjust = 0.5)
   ya <- yg + 5.0; pen$seg(0, ya, Q, ya); tp <- pretty(c(g0, g1), n = 6); tp <- tp[tp >= g0 & tp <= g1]
-  dg <- if (length(tp) > 1L && diff(tp[1:2]) < 1000) 1L else 0L
+  dg <- if (length(tp) > 1L && tp[2L] - tp[1L] < 1000) 1L else 0L
   for (t in tp) { pen$seg(px(t), ya, px(t), ya + 1); pen$txt(formatC(t / 1000, format = "f", digits = dg, big.mark = ","), px(t), ya + 3.2, hjust = 0.5) }
   pen$txt(sprintf("Position on %s (kb%s)", chr, if (is.na(genome)) "" else paste0(", ", genome)), Q / 2, ya + 6.8, hjust = 0.5)
   invisible(NULL)

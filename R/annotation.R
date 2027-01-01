@@ -98,7 +98,7 @@
 #' Turns an annotation into what [exonly_features()] needs: a way to ask for the coding blocks and for the
 #' exons of a transcript. The method is chosen by the class of `x`.
 #'
-#' @param x An `EnsDb`, a `TxDb`, a path to a GTF or GFF3 file, or a `data.frame`.
+#' @param x An `EnsDb`, a `TxDb`, a path to a GTF or GFF3 file, a `GRanges` read from one, or a `data.frame`.
 #' @param ... Passed to the method.
 #' @return An object of class `exonly_annotation`: a list with `source`, `genome`, `release`, `seqlevels` (the
 #'   contigs), `blocks(what, genes, tx_ids)` (a function), `exons` (whether the source knows whole exons) and,
@@ -119,7 +119,7 @@ exonly_annotation <- function(x, ...) UseMethod("exonly_annotation")
 #' @export
 exonly_annotation.default <- function(x, ...)
   stop("no exonly annotation adapter for class '", paste(class(x), collapse = "/"),
-       "'. Supported sources: an EnsDb, a TxDb, a length-1 path to a GTF/GFF3 file, or a ",
+       "'. Supported sources: an EnsDb, a TxDb, a length-1 path to a GTF/GFF3 file, a GRanges read from one, or a ",
        "data.frame of blocks (tx_id, gene, seqn, start, end) or of a finished partition ",
        "(gene, seqn, id, cls, start, end).", call. = FALSE)
 

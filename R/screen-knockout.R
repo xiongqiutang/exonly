@@ -77,7 +77,7 @@
     j <- which(k == s); last <- max(wm$cells_ctrl[[s]], wm$cells_tg[[s]]) * wm$grid
     n <- (last + trk$bin - 1L) %/% trk$bin; q <- .exonly_ko_sides(from[j], to[j], trk$bin, wm$near, n)
     m <- last %/% per; q5 <- .exonly_ko_sides(from[j], to[j], per, wm$near, m)
-    for (d in 1:2) {
+    for (d in seq_len(2L)) {
       x <- if (d == 1L) trk$control[[s]] else trk$test[[s]]
       cs <- c(0, cumsum(.exonly_track_bins(x, trk$bin, trk$bin, n))); b5 <- .exonly_track_bins(x, trk$bin, per, m)
       v[j, d] <- cs[q$l1 + 1L] - cs[q$l0 + 1L] + cs[q$r1 + 1L] - cs[q$r0 + 1L]
@@ -211,7 +211,7 @@ exonly_screen_knockout <- function(windows,
   num <- function(v, what, lo = 0, hi = Inf, open = TRUE)
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || (if (open) v <= lo else v < lo) || v >= hi)
       stop(what, " must be one number ", if (open) "above " else "of at least ", lo,
-           if (is.finite(hi)) paste0(" and below ", hi) else "", ".", call. = FALSE)
+           if (is.finite(hi)) c(" and below ", hi), ".", call. = FALSE)
   num(top, "top", 1, open = FALSE); top <- as.integer(top)
   num(half, "half", 0, 1); num(conf, "conf", 0, 1); num(min_rest, "min_rest", 1, open = FALSE)
   num(long, "long", 0); num(bin, "bin", 1, open = FALSE); num(min_cuts, "min_cuts", 0, open = FALSE); num(reach, "reach", 0, open = FALSE)

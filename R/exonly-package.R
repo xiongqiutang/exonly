@@ -20,8 +20,8 @@
 #'   [exonly_screen_report()] one by one; [exonly_gene_report()] for one gene
 #' * the settings, each with its reason: [exonly_defaults()]
 #'
-#' The vignette goes from two fragment files to a report and explains the method:
-#' `vignette("exonly-method", package = "exonly")`.
+#' The [tutorial](https://github.com/xiongqiutang/exonly/blob/main/vignettes/exonly-method.Rmd)
+#' goes from two fragment files to a report and explains the method.
 #' @keywords internal
 #' @importFrom data.table ":=" ".N" "%chin%"
 "_PACKAGE"

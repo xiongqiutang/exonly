@@ -1,3 +1,11 @@
+# exonly 0.99.1
+
+* `exonly_annotation()` takes a `GRanges`, as `rtracklayer::import()` reads it from a GTF or GFF3 file.
+* `exonly_example()` no longer sets the seed of the session. Its synthetic data are others than those of 0.99.0.
+* The vignette has an introduction, the related packages, and a section on the use with other Bioconductor packages.
+* On a Mac without XQuartz, a PDF that cannot be written is reported as such.
+* The README and the help page link to the tutorial on GitHub. Installing from GitHub does not build it.
+
 # exonly 0.99.0
 
 First public version.

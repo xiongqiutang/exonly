@@ -1,6 +1,6 @@
 Package: exonly
 Title: Detect cDNA Transgenes and Exon Deletions from ATAC Cut Sites
-Version: 0.99.0
+Version: 0.99.1
 Authors@R: person("Qiutang", "Xiong", role = c("aut", "cre"), email = "xiongqiutang@gmail.com")
 Description: Finds which gene is genetically modified in a sample from single-cell ATAC fragment
     files of that sample and of a control. A cDNA transgene has no introns, so it adds Tn5 cut
@@ -31,7 +31,8 @@ Imports:
 Suggests:
     testthat (>= 3.0.0),
     knitr,
-    markdown,
+    rmarkdown,
+    BiocStyle,
     ggplot2,
     systemfonts,
     ensembldb,

@@ -116,7 +116,7 @@ exonly_features <- function(annotation, genes = NULL, chroms = NULL,
     stop(sprintf(paste0("none of the %d contig name(s) asked for (%s) occurs in this annotation, ",
                         "whose contigs look like %s. A \"chr\" prefix on one side and not the ",
                         "other is the usual cause, and it would otherwise give an empty feature ",
-                        "table or zero cut sites rather than an error."),
+                        "table or zero cut sites and not stop."),
                  length(chroms), paste(utils::head(chroms, 4L), collapse = ", "),
                  paste(utils::head(annotation$seqlevels, 4L), collapse = ", ")), call. = FALSE)
   ## Standard contigs that `chroms` leaves out. How many genes that costs is reported below.

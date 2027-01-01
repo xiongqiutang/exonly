@@ -1,4 +1,4 @@
-## ---- a GTF or GFF3 file --------------------------------------------------------------------------
+## ---- a GTF or GFF3 file, or the GRanges it is read into --------------------------------------------------------------------------
 
 #' @describeIn exonly_annotation A path to a GTF or GFF3 file, read with `rtracklayer::import()`. The `CDS`
 #'   lines of a GTF leave out the stop codon, which an `EnsDb` includes. The `stop_codon` lines are therefore
@@ -11,8 +11,24 @@ exonly_annotation.character <- function(x, ...) {
   .exonly_need("rtracklayer")
   if (length(x) != 1L) stop("pass exactly one annotation file path.", call. = FALSE)
   if (!file.exists(x)) stop("annotation file not found: ", x, call. = FALSE)
+  .exonly_from_granges(rtracklayer::import(x), paste0("file:", basename(x)), .exonly_gxf_genome(x))
+}
 
-  gr <- rtracklayer::import(x)
+#' @describeIn exonly_annotation A `GRanges` as `rtracklayer::import()` reads it from a GTF or GFF3 file, or one put
+#'   together in another way with the same columns: `type` (`CDS`, `exon`), and for a GTF `transcript_id`,
+#'   `gene_id` or `gene_name`, and `transcript_biotype`. It is treated as the file is.
+#' @method exonly_annotation GRanges
+#' @export
+exonly_annotation.GRanges <- function(x, ...) {
+  if (!"type" %in% names(S4Vectors::mcols(x)))
+    stop("this GRanges has no column `type` that says which ranges are CDS and which are exons, as ",
+         "rtracklayer::import() gives for a GTF or GFF3 file.", call. = FALSE)
+  g <- unique(GenomeInfoDb::genome(x)); g <- g[!is.na(g)]
+  .exonly_from_granges(x, "GRanges", if (length(g) == 1L) unname(g) else NA_character_)
+}
+
+## The blocks of a GTF or GFF3 that has been read: `source` and `genome` are what the object reports.
+.exonly_from_granges <- function(gr, source, genome) {
   mc <- names(S4Vectors::mcols(gr))
   d <- data.table::data.table(
     type   = as.character(gr$type),
@@ -62,7 +78,7 @@ exonly_annotation.character <- function(x, ...) {
     d[, tx_id := strip(par)]
     d <- merge(d, tx2g[, .(tx_id = tx, gene = gname, bt)], by = "tx_id", all.x = TRUE)
   } else {
-    stop("cannot tell whether '", x, "' is a GTF (needs a transcript_id attribute) or a GFF3 ",
+    stop("cannot tell whether '", source, "' is a GTF (needs a transcript_id attribute) or a GFF3 ",
          "(needs a Parent attribute): neither attribute is present.", call. = FALSE)
   }
 
@@ -97,9 +113,8 @@ exonly_annotation.character <- function(x, ...) {
 
   blocks <- function(what, genes = NULL, tx_ids = NULL)
     .exonly_pick_blocks(if (identical(what, "cds")) cds else exo, genes, tx_ids)
-  .exonly_src(source = paste0("file:", basename(x)), blocks = blocks, exons = nrow(exo) > 0L,
-              seqlevels = GenomeInfoDb::seqlevels(gr),
-              genome = .exonly_gxf_genome(x))
+  .exonly_src(source = source, blocks = blocks, exons = nrow(exo) > 0L,
+              seqlevels = GenomeInfoDb::seqlevels(gr), genome = genome)
 }
 
 ## The assembly named in the comment lines at the top of the file, or NA. Ensembl writes `#!genome-build

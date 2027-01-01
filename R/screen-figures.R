@@ -62,7 +62,7 @@
 .exonly_fit <- function(body, family, res, palette) {
   S <- .exonly_slots()
   tol <- max(0.35, 2 * 25.4 / res)                  # two pixels, where a pixel is that large
-  for (attempt in 1:3) {
+  for (attempt in seq_len(3L)) {
     ## the scratch canvas: 240 x 150 mm, twice that if the figure does not fit
     for (f in c(1, 2)) {
       bw <- 240 * f; bh <- 150 * f; ox <- 60 * f; oy <- 40 * f
@@ -129,25 +129,26 @@
   out <- data.frame(x0 = x0, yc = yc, moved = FALSE, ex = px, ey = py)
   cell <- function(v) pmin(n, pmax(1L, floor(v / st) + 1L))
   tab <- function(x, y) tabulate((cell(y) - 1L) * n + cell(x), n * n)
-  occ <- matrix(as.numeric(tab(gx, gy) + (few + 1) * tab(mx, my)), n, n)      # one mark of the second kind is too many
-  total <- function() { m <- matrix(0, n + 1L, n + 1L); m[-1L, -1L] <- t(apply(apply(occ, 2L, cumsum), 1L, cumsum)); m }
+  on <- new.env(parent = emptyenv())                                 # what stands on the plot so far
+  on$occ <- matrix(as.numeric(tab(gx, gy) + (few + 1) * tab(mx, my)), n, n)   # one mark of the second kind is too many
+  total <- function() { m <- matrix(0, n + 1L, n + 1L); m[-1L, -1L] <- t(apply(apply(on$occ, 2L, cumsum), 1L, cumsum)); m }
   hits <- function(S, a, b, u, v) {                                  # marks in the box from (a, u) to (b, v)
     i <- cell(a); j <- cell(b) + 1L; k <- cell(u); l <- cell(v) + 1L
     S[cbind(j, l)] - S[cbind(i, l)] - S[cbind(j, k)] + S[cbind(i, k)]
   }
-  box <- matrix(numeric(), 0L, 4L)                                   # the names placed so far: left, right, top, bottom
-  meets <- function(a, b, u, v) if (nrow(box)) vapply(seq_along(a), function(q)
-    any(a[q] < box[, 2L] & b[q] > box[, 1L] & u[q] < box[, 4L] & v[q] > box[, 3L]), TRUE) else rep(FALSE, length(a))
+  on$box <- matrix(numeric(), 0L, 4L)                                # the names placed so far: left, right, top, bottom
+  meets <- function(a, b, u, v) if (nrow(on$box)) vapply(seq_along(a), function(q)
+    any(a[q] < on$box[, 2L] & b[q] > on$box[, 1L] & u[q] < on$box[, 4L] & v[q] > on$box[, 3L]), TRUE) else rep(FALSE, length(a))
   lead <- function(xa, ya, xb, yb) {                                 # a line back: its cost, Inf when it crosses a name
     l <- sqrt((xb - xa)^2 + (yb - ya)^2); s <- seq(min(1, 1.1 / max(l, 1e-9)), 1, length.out = 60L)
     x <- xa + s * (xb - xa); y <- ya + s * (yb - ya)
-    if (any(meets(x, x, y, y))) Inf else l + 2 * l * mean(occ[cbind(cell(x), cell(y))] > 0)
+    if (any(meets(x, x, y, y))) Inf else l + 2 * l * mean(on$occ[cbind(cell(x), cell(y))] > 0)
   }
   near <- function(k, a, c) list(x = pmin(pmax(px[k], a), a + w[k]), y = pmin(pmax(py[k], c - half), c + half))      # of a name, the nearest to its point
   put <- function(k) {                                               # a name placed, and its line: both to be kept clear of
-    box <<- rbind(box, c(out$x0[k] - pad, out$x0[k] + w[k] + pad, out$yc[k] - half, out$yc[k] + half))
+    on$box <- rbind(on$box, c(out$x0[k] - pad, out$x0[k] + w[k] + pad, out$yc[k] - half, out$yc[k] + half))
     e <- near(k, out$x0[k], out$yc[k]); s <- seq(0, 1, length.out = 60L)
-    occ <<- occ + (few + 1) * matrix(tab(px[k] + s * (e$x - px[k]), py[k] + s * (e$y - py[k])), n, n)
+    on$occ <- on$occ + (few + 1) * matrix(tab(px[k] + s * (e$x - px[k]), py[k] + s * (e$y - py[k])), n, n)
   }
   S <- total(); o <- order(py, px)
   clear <- hits(S, x0 - pad, x0 + w + pad, yc - half, yc + half) <= few
@@ -300,12 +301,13 @@
   py <- function(v) P - P * (log10(v) - log10(ax$range[1])) / diff(log10(ax$range))
   o <- g[!g$gene %in% res$gene, ]
   pen$pts(px(o$se), py(o$odds_ratio), 16, 0.26, grDevices::rgb(0, 0, 0, 0.18))
-  mx <- numeric(); my <- numeric()                # points along the lines: a name is kept clear of them too
   line <- function(k, col, lwd) {                 # the odds ratio of score k along the axis, inside the plot
     s <- seq(0, X, length.out = 200L); v <- exp(k * (A + B * s)); i <- which(v >= ax$range[1] & v <= ax$range[2])
-    if (length(i) > 1L) { pen$pline(px(s[i]), py(v[i]), col, lwd); mx <<- c(mx, px(s[i])); my <<- c(my, py(v[i])) }
+    if (length(i) < 2L) return(NULL)
+    pen$pline(px(s[i]), py(v[i]), col, lwd); list(x = px(s[i]), y = py(v[i]))
   }
-  line(1, pen$INT, 0.8); line(-1, pen$INT, 0.8)
+  up <- line(1, pen$INT, 0.8); down <- line(-1, pen$INT, 0.8)
+  mx <- c(numeric(), up$x, down$x); my <- c(numeric(), up$y, down$y)      # points along the lines: a name is kept clear of them too
   s <- c(0, X); v <- min(res$z) * (A + B * s) / log(10)       # a straight line on this axis, so one dashed segment
   top <- log10(ax$range[2]); if (v[2] > top && v[1] < top) { s[2] <- X * (top - v[1]) / (v[2] - v[1]); v[2] <- top }
   if (v[1] < top) {
@@ -556,14 +558,14 @@
   ym <- 10^ceiling(log10(max(bg$ctrl, bg$tg, 10) + 1)); TR <- 17; GAP <- 4.6; Y0 <- 4.2
   cap <- .exonly_report_cap
   pen$txtx(.exonly_ko_name(r$gene, r$lab), 0, 1, col = pen$ACC)
-  for (k in 1:2) {
+  for (k in seq_len(2L)) {
     v <- if (k == 1L) bg$ctrl else bg$tg; base <- Y0 + (k - 1) * (TR + GAP) + TR
     py <- function(u) base - TR * log10(1 + u) / log10(1 + ym); med <- stats::median(v)
     pen$seg(0, py(med), P, py(med), pen$INT, 0.8)
     pen$pts(pb, py(v), 16, 0.75, pen$READ)
     pen$seg(0, base - TR, 0, base); pen$seg(0, base, P, base)
     if (beside) pen$box(W, base - 0.35, W + GG, base + 0.35, pen$ACC)          # the gene, not to scale
-    for (t in c(0, 10^(1:log10(ym)))) if (t < ym || ym <= 100) { pen$seg(-1.0, py(t), 0, py(t)); pen$txt(pen$cm(t), -1.8, py(t), hjust = 1) }
+    for (t in c(0, 10^seq_len(max(1, floor(log10(ym)))))) if (t < ym || ym <= 100) { pen$seg(-1.0, py(t), 0, py(t)); pen$txt(pen$cm(t), -1.8, py(t), hjust = 1) }
     tl$disc(P / 2, py((if (k == 1L) r$ctrl else r$tg) * m$background_bin / r$bp), TRUE)
     pen$txt(cap(samples[k]), P + 1, base - TR + 1.2); pen$txt(sprintf("median %s", format(med)), P + 1, py(med))
   }

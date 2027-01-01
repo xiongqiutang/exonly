@@ -41,7 +41,7 @@ exonly_run("wt_fragments.tsv.gz", "ko_fragments.tsv.gz", "GRCm38.gtf", "knockout
 It takes
 
 - two fragment files, compressed with `bgzip` and indexed with `tabix`, as Cell Ranger ATAC writes them;
-- a GTF or GFF3 file, or an `EnsDb` package, of the genome the reads were aligned to;
+- an annotation of the genome the reads were aligned to: a GTF or GFF3 file, a `GRanges`, an `EnsDb` or a `TxDb`;
 - optionally the barcodes of the cells to count: `exonly_fragments(file, barcodes = cells)`.
 
 Counting takes a few minutes for a file of a few gigabytes. The counts are kept in `counts.rds`, and everything after
@@ -49,7 +49,8 @@ them takes seconds.
 
 To look at one gene, `exonly_gene_report()` describes its cut sites, exon by exon, on a page.
 
-The vignette goes through both screens step by step: `vignette("exonly-method", package = "exonly")`.
+The [tutorial](https://github.com/xiongqiutang/exonly/blob/main/vignettes/exonly-method.Rmd) goes through both
+screens step by step.
 
 ## What it can and cannot find
 
@@ -66,7 +67,8 @@ call means nothing. A call is a finding to confirm, for example by PCR.
 Xiong Q (2027). *exonly: Detect cDNA Transgenes and Exon Deletions from ATAC Cut Sites*. R package. Zenodo.
 <https://doi.org/10.5281/zenodo.25857672>
 
-This DOI stands for all versions; that of version 0.99.0 is [10.5281/zenodo.25857673](https://doi.org/10.5281/zenodo.25857673).
+This DOI stands for all versions. Each version also has its own: 0.99.0 is
+[10.5281/zenodo.25857673](https://doi.org/10.5281/zenodo.25857673), and later ones are listed on the same page.
 In R, `citation("exonly")`. A manuscript that describes the method is in preparation.
 
 ## Questions and problems

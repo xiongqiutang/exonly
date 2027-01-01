@@ -98,10 +98,9 @@ exonly_calibrate <- function(se, log_fold, n_windows = 12L) {
   ok <- is.finite(se) & is.finite(log_fold)
   se <- se[ok]; log_fold <- log_fold[ok]
   if (length(se) < 20L * n_windows)
-    stop(sprintf(paste("the calibration needs many genes: %d given, at least %d for %d windows.",
-                       "The score it produces is a genome-scale statement; for a single gene or a",
-                       "small panel use the odds ratio and its interval instead."),
-                 length(se), 20L * n_windows, n_windows), call. = FALSE)
+    stop("the calibration needs many genes: ", length(se), " given, at least ", 20L * n_windows, " for ", n_windows, " windows. ",
+         "The score it produces is a genome-scale statement; for a single gene or a ",
+         "small panel use the odds ratio and its interval instead.", call. = FALSE)
   br <- stats::quantile(se, seq(0, 1, length.out = n_windows + 1L))
   if (anyDuplicated(br))
     stop("se has too few distinct values for ", n_windows, " equal-count windows", call. = FALSE)

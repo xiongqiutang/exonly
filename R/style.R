@@ -247,13 +247,11 @@ exonly_font <- function(family = c("Arial", "Helvetica", "Liberation Sans", "Nim
     got <- family[i]
     p <- .exonly_match_path(family[1])
     path <- if (is.na(p)) NA_character_ else basename(p)
-    warning(sprintf(paste("the figure font \"%s\" is not installed; using \"%s\" instead.",
-                          "systemfonts resolves \"%s\" to %s. The mm-exact layout of these",
-                          "figures was measured against Arial's metrics; Helvetica and the",
-                          "Liberation/Nimbus clones share them, anything else does not, and",
-                          "neither ragg::agg_png nor cairo_pdf reports a substitution."),
-                    family[1], got, family[1], if (is.na(path)) "nothing" else path),
-            call. = FALSE)
+    warning("the figure font \"", family[1], "\" is not installed; using \"", got, "\" instead. ",
+            "systemfonts resolves \"", family[1], "\" to ", if (is.na(path)) "nothing" else path, ". The mm-exact layout of these ",
+            "figures was measured against Arial's metrics; Helvetica and the ",
+            "Liberation/Nimbus clones share them, anything else does not, and ",
+            "neither ragg::agg_png nor cairo_pdf reports a substitution.", call. = FALSE)
   }
   family[i]
 }

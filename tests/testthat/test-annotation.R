@@ -103,6 +103,15 @@ test_that("one path at a time, and the path has to exist", {
 
 ## ---- TxDb --------------------------------------------------------------------------------------
 
+test_that("a GRanges gives what the file it was read from gives", {
+  for (p in c(exonly_test_mini_gtf(), exonly_test_mini_gff3())) {
+    gr <- rtracklayer::import(p); a <- exonly_annotation(gr)
+    expect_equal(exonly_test_bare(exonly_features(a)), exonly_test_bare(exonly_features(exonly_annotation(p)))); expect_identical(a$source, "GRanges")
+  }
+  GenomeInfoDb::genome(gr) <- "GRCm38"; expect_identical(exonly_annotation(gr)$genome, "GRCm38")
+  expect_error(exonly_annotation(gr[, "ID"]), "no column `type`")
+})
+
 test_that("a TxDb with a gene_map reproduces the GTF partition row for row", {
   ## A TxDb has no gene symbols, and one built from a GTF has "transcript" as the type of every transcript.
   ## gene_map supplies symbol and biotype, and the result must then equal that of the GTF.

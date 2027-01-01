@@ -1,49 +1,103 @@
-<!--
-%\VignetteIndexEntry{From two fragment files to a report, and how the method works}
-%\VignetteEngine{knitr::knitr}
-%\VignetteEncoding{UTF-8}
--->
+---
+title: "Find the modified gene of a sample from its ATAC cut sites"
+author:
+- name: Qiutang Xiong
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+package: exonly
+output:
+  BiocStyle::html_document:
+    toc: true
+    toc_depth: 2
+abstract: >
+  exonly finds which gene is genetically modified in a sample from the ATAC fragment files of that sample and of
+  a control. A cDNA transgene adds Tn5 cut sites to the exons of the gene it carries and not to its introns; a
+  knockout removes those of the exons that are deleted. Both are screened for in all genes, without being told
+  which gene to look at.
+vignette: >
+  %\VignetteIndexEntry{Find the modified gene of a sample from its ATAC cut sites}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
 options(width = 95, digits = 4)
 ```
 
-# From two fragment files to a report, and how the method works
+# Introduction
 
-`exonly` finds which gene is genetically modified in a sample from its ATAC cut sites. A cDNA construct has no
-introns, so a transgene adds cut sites to the exons of the gene it carries and none to its introns; a knockout
-takes cut sites away from the exons that are deleted. Both are measured with one number, the **exon:intron
-cut-site odds ratio**: exonic over intronic cut sites in the test sample, divided by the same in a control.
+Tn5 cuts any DNA that is open, that of a transgene included. A cDNA construct has no introns, so a transgene adds
+cut sites to the exons of the gene it carries and none to its introns; a knockout takes cut sites away from the
+exons that are deleted. `exonly` measures both with one number, the **exon:intron cut-site odds ratio**: exonic over
+intronic cut sites in the test sample, divided by the same in a control.
 
-## What it takes
+With it the package answers two questions about a pair of ATAC samples: does the test sample carry a cDNA transgene,
+and of which gene; and does it lack coding exons, and of which gene. This serves to check that a sample is what its
+label says, and to find the modified gene of a public dataset whose record does not name it.
+
+## Related packages
+
+Bioconductor packages for ATAC data ask where chromatin is open and how that differs between cells or samples, for
+example [ATACseqQC](https://bioconductor.org/packages/ATACseqQC) for the quality of a library and [chromVAR](https://bioconductor.org/packages/chromVAR) for the variation between cells.
+`exonly` asks a question about the DNA instead, and answers it from the same files. It takes its annotation from the
+objects of Bioconductor (`EnsDb`, `TxDb`, `GRanges`) and reads fragment files through [Rsamtools](https://bioconductor.org/packages/Rsamtools).
+
+Outside Bioconductor, cDNA-detector ([Qi et al., 2021](https://doi.org/10.1186/s12859-021-04529-2)) and Vecuum
+([Kim et al., 2016](https://doi.org/10.1093/bioinformatics/btw383)) look for cDNA in sequencing data by reads that are
+clipped at the ends of exons. They need the alignments (BAM). `exonly` needs only the fragment files, which many
+single-cell ATAC datasets deposit, and it screens for deletions as well.
+
+# Installation
+
+```{r install, eval = FALSE}
+install.packages(c("BiocManager", "remotes"))
+BiocManager::install("xiongqiutang/exonly", dependencies = TRUE)
+```
+
+```{r library}
+library(exonly)
+```
+
+# What it takes
 
 * Two **fragment files**, one of the control and one of the test sample, compressed with `bgzip` and indexed
   with `tabix`, as Cell Ranger ATAC writes them.
-* An **annotation** of the genome the reads were aligned to: a GTF or GFF3 file, or an `EnsDb` package. Reading a
-  GTF needs the package `rtracklayer`: `BiocManager::install("rtracklayer")`.
+* An **annotation** of the genome the reads were aligned to: an `EnsDb` or a `TxDb`, a GTF or GFF3 file, or the `GRanges`
+  that `rtracklayer::import()` reads from one.
 * If only some cells are to be counted, their **barcodes**.
 
-## In one call
+This page runs on a small made-up data set, which `exonly_example()` writes in a second: a control, a sample with a
+transgene of `GENE010`, and a sample in which exon 2 of `GENE021` is deleted. Every number below is synthetic.
 
-```{r, eval = FALSE}
-library(exonly)
-exonly_run("wt_fragments.tsv.gz", "tg_fragments.tsv.gz", "GRCm38.gtf", "transgene", dir = "out")
-exonly_run("wt_fragments.tsv.gz", "ko_fragments.tsv.gz", "GRCm38.gtf", "knockout", dir = "out_ko")
+```{r example}
+ex <- exonly_example()
+head(ex$annotation, 3)
+```
+
+# In one call
+
+```{r run}
+out <- file.path(tempdir(), "exonly-vignette")
+r <- exonly_run(ex$control, ex$transgenic, ex$annotation, "transgene",
+                dir = out, quiet = TRUE)
+r$screen
+list.files(out)
 ```
 
 The control comes first. Two samples that are swapped give a clean negative result, because the screens look
-for what the second one has gained or lost. The folder then holds the report (a PDF), `tables/`, `figures/` and
-`counts.rds`.
+for what the second one has gained or lost. The folder holds the report (a PDF), `tables/`, `figures/` and
+`counts.rds`. One of the figures shows every gene at its counting error and its odds ratio; the ten on or above the
+dashed line are the candidates:
 
-The rest of this page runs on a small made-up data set, which `exonly_example()` writes in a second: a control,
-a sample with a transgene of `GENE010`, and a sample in which exon 2 of `GENE021` is deleted. Every number below is
-synthetic.
+```{r ranking, echo = FALSE, out.width = "55%"}
+knitr::include_graphics(file.path(out, "figures", "transgene_ranking.png"))
+```
 
-```{r}
-library(exonly)
-ex <- exonly_example()
-head(ex$annotation, 3)
+With files of your own the calls read
+
+```{r own, eval = FALSE}
+exonly_run("wt_fragments.tsv.gz", "tg_fragments.tsv.gz", "GRCm38.gtf", "transgene", dir = "out")
+exonly_run("wt_fragments.tsv.gz", "ko_fragments.tsv.gz", "GRCm38.gtf", "knockout", dir = "out_ko")
 ```
 
 # A transgene, step by step
@@ -51,7 +105,7 @@ head(ex$annotation, 3)
 The feature table cuts every gene into its exons and introns, and the two samples are checked against it before
 anything is counted.
 
-```{r}
+```{r features}
 features <- exonly_features(exonly_annotation(ex$annotation))
 control  <- exonly_fragments(ex$control, name = "WT")       # barcodes = <cells> counts only those
 tg       <- exonly_fragments(ex$transgenic, name = "Tg")
@@ -66,7 +120,7 @@ counts[counts$gene == "GENE010", ]
 
 Four counts of a gene are needed: exons and introns, in the control and in the test sample.
 
-```{r}
+```{r odds}
 x <- counts[counts$gene == "GENE010", ]
 n <- function(sample, class) sum(x[[sample]][x$cls == class])
 exonly_odds_ratio(n("ctrl", "exon"), n("ctrl", "intron"), n("tg", "exon"), n("tg", "intron"))
@@ -83,7 +137,7 @@ has no introns, so a short fragment of it can begin in one exon and end in anoth
 ends lie on either side of an intron. Genomic DNA gives such a fragment only when the fragment is longer than
 the intron.
 
-```{r}
+```{r joined}
 j <- exonly_joined(attr(counts, "exonly_pairs"))
 attr(j, "limit")
 j[j$gene %in% c("GENE010", "GENE011"), c("gene", "joined_ctrl", "exonic_ctrl", "joined_tg", "exonic_tg", "p_background", "p_control")]
@@ -108,7 +162,7 @@ Step 1 ranks every testable gene by its odds ratio, relative to the scatter amon
 highest on. Step 2 asks of each of them whether both tests above are passed. Nothing in either step is told which
 gene to look at.
 
-```{r}
+```{r screen}
 s <- exonly_screen_transgene(counts)
 s
 s$result[1:3, c("rank", "gene", "odds_ratio", "z", "joined_ctrl", "joined_tg", "exonic_tg", "verdict")]
@@ -135,7 +189,7 @@ The odds ratio of a whole gene moves little when one exon is deleted, because it
 knockout screen works on **windows**: every coding exon with 150 bp on either side, compared with the rest of its own
 gene.
 
-```{r}
+```{r windows}
 ko <- exonly_fragments(ex$knockout, name = "KO")
 w  <- exonly_windows(control, ko, features)
 w[w$gene == "GENE021", c("gene", "id", "ctrl", "tg", "rest_ctrl", "rest_tg")]
@@ -154,7 +208,7 @@ closes over its own width, about a kilobase, while a deletion lowers everything 
 window that are below half of the control run on for 3 kb or more, the stretch is *long*. Either sign makes the gene a
 `KNOCKOUT`. A gene that passed step 1 with neither is a `candidate`.
 
-```{r}
+```{r knockout}
 k <- exonly_screen_knockout(w)
 k
 ```
@@ -167,16 +221,24 @@ recombined in a minority of the cells. It cannot tell a deletion from a region o
 that closes as a whole. Six of its settings were fixed after the rule had been tried on pairs whose knockout was
 known, so how often it is right on those pairs is not a measure of its accuracy:
 
-```{r}
+```{r defaults}
 d <- exonly_defaults("knockout")
 d[d$status == "amended", c("parameter", "value")]
 ```
 
 # What is written
 
-```{r, eval = FALSE}
-exonly_screen_export(s, "out")                                                 # report, tables and figures
-exonly_gene_report(counts, "GENE010", control, tg, features, dir = "out")      # one gene, described
+```{r export}
+files <- exonly_screen_export(k, file.path(tempdir(), "exonly-knockout"), quiet = TRUE)
+basename(files$tables)
+```
+
+`exonly_gene_report()` describes the cut sites of one gene, exon by exon, and does not call:
+
+```{r gene}
+g <- exonly_gene_report(counts, "GENE010", control, tg, features, quiet = TRUE,
+                        dir = file.path(tempdir(), "exonly-gene"))
+basename(attr(g, "files"))
 ```
 
 | Verdict | Meaning |
@@ -187,11 +249,34 @@ exonly_gene_report(counts, "GENE010", control, tg, features, dir = "out")      #
 | `no conclusion` (transgene) | not passed, and the two samples differ too much for that to mean anything |
 
 `exonly_screen_transgene(counts, gene = "MYGENE")` and `exonly_screen_knockout(w, gene = "MYGENE")` report a gene you name
-whatever its rank; it is called only if it passes step 1 like every other gene. `exonly_gene_report()` describes the cut
-sites of one gene and does not call.
+whatever its rank; it is called only if it passes step 1 like every other gene.
 
-# Session
+# With other Bioconductor packages
 
-```{r}
+Features, windows and results are tables with the columns `seqn`, `start` and `end`, 1-based and closed like the ranges
+of Bioconductor, so they turn into `GRanges` without a change of coordinates. Here the window that was called, and
+the features it overlaps:
+
+```{r granges}
+suppressPackageStartupMessages(library(GenomicRanges))
+called <- makeGRangesFromDataFrame(k$result[k$result$verdict == "KNOCKOUT", ],
+                                   seqnames.field = "seqn", start.field = "win_start", end.field = "win_end")
+ranges <- makeGRangesFromDataFrame(features, seqnames.field = "seqn", keep.extra.columns = TRUE)
+subsetByOverlaps(ranges, called)
+```
+
+An annotation that is already in the session as a `GRanges` needs no file:
+
+```{r gtf, eval = requireNamespace("rtracklayer", quietly = TRUE)}
+gtf <- GRanges("1", IRanges(c(1001, 2501), c(1300, 2800)), "+", type = "CDS", gene_name = "GENE",
+               transcript_id = "TX", transcript_biotype = "protein_coding")
+stop_codon <- GRanges("1", IRanges(2801, 2803), "+", type = "stop_codon", gene_name = "GENE",
+                      transcript_id = "TX", transcript_biotype = "protein_coding")
+exonly_features(exonly_annotation(c(gtf, stop_codon)))
+```
+
+# Session information {.unnumbered}
+
+```{r session}
 sessionInfo()
 ```

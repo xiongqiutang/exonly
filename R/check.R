@@ -98,9 +98,9 @@ exonly_check <- function(fragments, features, barcodes = NULL, loci = 5L, batch 
     if (!inherits(barcodes, "exonly_barcodes")) barcodes <- exonly_barcodes(barcodes)
     fragments$barcodes <- barcodes
   }
-  tbl <- .exonly_chk_new()
+  rows <- new.env(parent = emptyenv()); rows$tbl <- .exonly_chk_new()
   add <- function(check, status, detail)
-    tbl <<- .exonly_chk_add(tbl, check, status, detail, verbose)
+    rows$tbl <- .exonly_chk_add(rows$tbl, check, status, detail, verbose)
 
   ## 1: the file and its index ---------------------------------------------------------------------
   add("file", "info", paste0(fragments$path,
@@ -350,7 +350,7 @@ exonly_check <- function(fragments, features, barcodes = NULL, loci = 5L, batch 
   }
 
   ## 9: a time estimate ----------------------------------------------------------------------------
-  if (isTRUE(time) && !is.null(plan) && !any(tbl$status == "error")) {
+  if (isTRUE(time) && !is.null(plan) && !any(rows$tbl$status == "error")) {
     ng <- length(plan$s)
     a <- max(1L, (ng %/% 2L) - (batch %/% 2L)); b <- min(ng, a + batch - 1L)
     ## Scaled by span, not by number of genes: the time depends on how much is read, and genes differ
@@ -369,6 +369,7 @@ exonly_check <- function(fragments, features, barcodes = NULL, loci = 5L, batch 
       " and a control/test pair is two of them"))
   }
 
+  tbl <- rows$tbl
   data.table::setattr(tbl, "class", c("exonly_check", "data.table", "data.frame"))
   bad <- tbl[tbl$status == "error"]
   if (nrow(bad))

@@ -128,8 +128,8 @@
   ## the cDNA: the same exons, joined; a thin line leads from each exon of the gene to its place in the copy
   yc <- y0 + 12.6; c0 <- g0 + 9.0
   cd <- lapply(0:2, function(k) c(c0 + ew * k, c0 + ew * (k + 1)))
-  for (k in 1:3) pen$seg(mean(ex[[k]]), yg + 1.4, mean(cd[[k]]), yc - 1.4, pen$INK, 0.3, lty = "13")
-  for (k in 1:3) pen$box(cd[[k]][1], yc - 1.4, cd[[k]][2], yc + 1.4, pen$ACC, pen$INK, lwd = 0.3)
+  for (k in seq_len(3L)) pen$seg(mean(ex[[k]]), yg + 1.4, mean(cd[[k]]), yc - 1.4, pen$INK, 0.3, lty = "13")
+  for (k in seq_len(3L)) pen$box(cd[[k]][1], yc - 1.4, cd[[k]][2], yc + 1.4, pen$ACC, pen$INK, lwd = 0.3)
   pen$txt("Transgene", xa, yc); pen$txt("cDNA: no introns", cd[[3]][2] + 1.5, yc)
   ## the fragments of each sample, where they align on the gene
   frag <- function(a, yy, col, len = 2.6) pen$seg(g0 + a, yy, g0 + a + len, yy, col, 0.9)

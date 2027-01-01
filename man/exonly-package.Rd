@@ -23,8 +23,8 @@ the test sample carries as a transgene, or the gene whose exons are deleted in i
 \item the settings, each with its reason: \code{\link[=exonly_defaults]{exonly_defaults()}}
 }
 
-The vignette goes from two fragment files to a report and explains the method:
-\code{vignette("exonly-method", package = "exonly")}.
+The \href{https://github.com/xiongqiutang/exonly/blob/main/vignettes/exonly-method.Rmd}{tutorial}
+goes from two fragment files to a report and explains the method.
 }
 \seealso{
 Useful links:

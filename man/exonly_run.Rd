@@ -68,12 +68,11 @@ r <- exonly_run(ex$control, ex$transgenic, ex$annotation, "transgene", dir = d, 
 r$screen
 list.files(d)
 
-## with files of your own: chosen cells, the names and the accession the report prints, and a gene of interest
-\dontrun{
-wt <- exonly_fragments("wt_fragments.tsv.gz", barcodes = wt_cells, name = "WT")
-ko <- exonly_fragments("ko_fragments.tsv.gz", barcodes = ko_cells, name = "KO", accession = "GSE000000")
-exonly_run(wt, ko, "GRCm38.gtf", "knockout", dir = "out_ko", gene = "MYGENE")
-}
+## only some of the cells, under names of your own, and one gene reported whatever its rank
+cells <- sprintf("CELL\%03d-1", seq_len(150))
+wt <- exonly_fragments(ex$control, barcodes = cells, name = "WT")
+ko <- exonly_fragments(ex$knockout, barcodes = cells, name = "KO")
+exonly_run(wt, ko, ex$annotation, "knockout", dir = file.path(tempdir(), "exonly-ko"), gene = ex$deleted, quiet = TRUE)
 }
 \seealso{
 \code{\link[=exonly_screen_transgene]{exonly_screen_transgene()}}, \code{\link[=exonly_screen_knockout]{exonly_screen_knockout()}}, \code{\link[=exonly_screen_report]{exonly_screen_report()}}

@@ -3,6 +3,10 @@
 \name{exonly_pen}
 \alias{exonly_pen}
 \title{The drawing functions of one panel}
+\value{
+The pen: a list of the functions and values under \emph{What a pen carries}. Each drawing function draws and returns
+\code{NULL} invisibly; \code{ux()}, \code{uy()} and \code{pt()} return a grid unit or a number, and \code{cm()} a string.
+}
 \description{
 \code{\link[=exonly_panel]{exonly_panel()}} makes a pen and hands it to the drawing function. A pen is a plain list of functions and
 style constants, so these two calls do the same:
