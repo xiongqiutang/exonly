@@ -67,8 +67,9 @@ call means nothing. A call is a finding to confirm, for example by PCR.
 Xiong Q (2027). *exonly: Detect cDNA Transgenes and Exon Deletions from ATAC Cut Sites*. R package. Zenodo.
 <https://doi.org/10.5281/zenodo.25857672>
 
-This DOI stands for all versions. Each version also has its own: 0.99.0 is
-[10.5281/zenodo.25857673](https://doi.org/10.5281/zenodo.25857673), and later ones are listed on the same page.
+This DOI stands for all versions. Each version also has its own: 0.99.1 is
+[10.5281/zenodo.25859527](https://doi.org/10.5281/zenodo.25859527), 0.99.0 is
+[10.5281/zenodo.25857673](https://doi.org/10.5281/zenodo.25857673).
 In R, `citation("exonly")`. A manuscript that describes the method is in preparation.
 
 ## Questions and problems
