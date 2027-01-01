@@ -719,7 +719,8 @@ test_that("exonly_write writes the four tables of a knockout screen as the scree
   expect_identical(names(p), c("result", "windows", "bins", "background"))
   expect_equal(sort(basename(unname(p))), sort(c("pair_result.csv", "ko_windows.csv.gz", "ko_bins.csv", "ko_background.csv")))
   for (nm in names(p)) {
-    disk <- as.data.frame(data.table::fread(p[[nm]])); if (!is.null(disk$seqn)) disk$seqn <- as.character(disk$seqn)
+    disk <- as.data.frame(data.table::fread(text = readLines(p[[nm]])));      # fread() reads a .gz file only with R.utils installed
+    if (!is.null(disk$seqn)) disk$seqn <- as.character(disk$seqn)
     expect_equal(disk, as.data.frame(k[[nm]]), tolerance = 1e-12, ignore_attr = TRUE, info = nm)
   }
   expect_identical(names(data.table::fread(p[["result"]])),

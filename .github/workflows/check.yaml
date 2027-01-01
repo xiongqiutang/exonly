@@ -16,8 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - {os: ubuntu-latest,  r: 'release'}
-          - {os: ubuntu-latest,  r: 'oldrel-1'}
+          # BiocParallel, which Rsamtools needs, is compiled here, and does not compile with BH 1.93.0 (December 2026)
+          - {os: ubuntu-latest,  r: 'release',  extra: ', BH@1.90.0-1'}
+          - {os: ubuntu-latest,  r: 'oldrel-1', extra: ', BH@1.90.0-1'}
           - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
     env:
@@ -31,7 +32,7 @@ jobs:
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          extra-packages: any::rcmdcheck${{ matrix.config.extra }}
           needs: check
       - uses: r-lib/actions/check-r-package@v2
         with:

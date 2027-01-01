@@ -58,8 +58,10 @@ print.exonly_figure <- function(x, ...) {
 
 ## Open a device, draw on it, and close that device even when drawing fails.
 .exonly_on_device <- function(open, draw) {
+  was <- grDevices::dev.list()
   open()
   dev <- grDevices::dev.cur()
+  if (dev == 1L || dev %in% was) stop("the graphics device of the file could not be opened", call. = FALSE)
   on.exit(invisible(grDevices::dev.off(dev)), add = TRUE)
   draw()
 }
@@ -91,18 +93,26 @@ print.exonly_figure <- function(x, ...) {
   identical(Sys.info()[["sysname"]], "Darwin") && isTRUE(capabilities("aqua")) &&
     "quartz" %in% getNamespaceExports("grDevices")
 
-.exonly_pdf_can <- function() .exonly_pdf_quartz() || isTRUE(capabilities("cairo"))
+## Can cairo_pdf() be used here? capabilities("cairo") says only that R was built with it. On a Mac without XQuartz a
+## library it needs is missing: cairo_pdf() then warns and opens nothing, and the version of cairo reads "".
+.exonly_cairo <- function()
+  isTRUE(capabilities("cairo")) &&
+    isTRUE(nzchar(suppressWarnings(tryCatch(grDevices::grSoftVersion()[["cairo"]], error = function(e) ""))))
+
+.exonly_pdf_can <- function() .exonly_pdf_quartz() || .exonly_cairo()
 
 .exonly_pdf_open <- function(file, width, height, family = NULL, beyond = FALSE) {
-  if (.exonly_pdf_quartz() && !(beyond && isTRUE(capabilities("cairo")))) {
+  cairo <- .exonly_cairo()
+  if (.exonly_pdf_quartz() && !(beyond && cairo)) {
+    if (beyond) warning("the PDF may lack the letters that Arial does not have; install XQuartz to have them written", call. = FALSE)
     a <- list(type = "pdf", file = file, width = width, height = height, bg = "white")
     if (!is.null(family)) a$family <- family
     ## a session without a window server may refuse quartz; cairo_pdf() is then still there
     ok <- tryCatch({ do.call(getExportedValue("grDevices", "quartz"), a); TRUE }, error = function(e) FALSE)
     if (ok) return(invisible(NULL))
   }
-  if (!isTRUE(capabilities("cairo")))
-    stop("writing a PDF needs macOS or an R built with cairo. Ask for the PNG only, with pdf = FALSE.", call. = FALSE)
+  if (!cairo)
+    stop("writing a PDF needs macOS or an R that can use cairo. Ask for the PNG only, with pdf = FALSE.", call. = FALSE)
   if (is.null(family)) grDevices::cairo_pdf(file, width = width, height = height, onefile = TRUE)
   else grDevices::cairo_pdf(file, width = width, height = height, onefile = TRUE, family = family)
   invisible(NULL)

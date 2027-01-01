@@ -142,9 +142,20 @@ test_that("a PDF is written, with evenly set letters where the machine can", {
   exonly:::.exonly_on_device(function() exonly:::.exonly_pdf_open(f, 3, 1), draw); expect_identical(rawToChar(readBin(f, "raw", 4L)), "%PDF")
   if (exonly:::.exonly_pdf_quartz()) expect_true(any(grepl("Quartz PDFContext", readLines(f, warn = FALSE), useBytes = TRUE)))
   # the cairo device, used where quartz is not available
-  skip_if_not(isTRUE(capabilities("cairo"))); unlink(f)
+  skip_if_not(exonly:::.exonly_cairo()); unlink(f)
   testthat::with_mocked_bindings(exonly:::.exonly_on_device(function() exonly:::.exonly_pdf_open(f, 3, 1), draw), .exonly_pdf_quartz = function() FALSE, .package = "exonly")
   expect_identical(rawToChar(readBin(f, "raw", 4L)), "%PDF"); expect_false(any(grepl("Quartz PDFContext", readLines(f, warn = FALSE), useBytes = TRUE)))
+})
+
+test_that("a machine that cannot use cairo writes the PDF with quartz, or says that it cannot write one", {
+  f <- tempfile(fileext = ".pdf"); on.exit(unlink(f), add = TRUE); draw <- function() grid::grid.text("a")
+  open <- function(beyond = FALSE) exonly:::.exonly_on_device(function() exonly:::.exonly_pdf_open(f, 3, 1, beyond = beyond), draw)
+  testthat::with_mocked_bindings(expect_error(open(), "needs macOS or an R that can use cairo"), .exonly_pdf_quartz = function() FALSE, .exonly_cairo = function() FALSE, .package = "exonly")
+  expect_false(file.exists(f)); n <- grDevices::dev.list()
+  expect_error(exonly:::.exonly_on_device(function() NULL, draw), "could not be opened"); expect_identical(grDevices::dev.list(), n)      # no device of another drawing is closed
+  skip_if_not(exonly:::.exonly_pdf_quartz())
+  testthat::with_mocked_bindings({ expect_silent(open()); expect_warning(open(TRUE), "install XQuartz") }, .exonly_cairo = function() FALSE, .package = "exonly")
+  expect_identical(rawToChar(readBin(f, "raw", 4L)), "%PDF")
 })
 
 test_that("no function of the package is defined twice", {
