@@ -76,10 +76,20 @@ test_that("the candidates table of the report has each sample's counts under its
   i <- match("80 / 300", t); expect_identical(t[i - 1L], "0 / 200")
 })
 
+## The width and height of the first page of a PDF. Cairo 1.18 writes the page's entry inside a compressed stream, older ones and quartz in the open.
+pdf_size <- function(f) {
+  b <- readBin(f, "raw", file.size(f)); from <- grepRaw("stream\r?\n", b, all = TRUE); to <- grepRaw("endstream", b, all = TRUE)
+  open <- lapply(from, function(i) { j <- to[to > i]; if (length(j)) tryCatch(memDecompress(b[(i + 7L):(j[1L] - 1L)], "gzip"), error = function(e) raw()) else raw() })
+  for (x in c(list(b), open)) if (length(k <- grepRaw("MediaBox *\\[[^]]*\\]", x, value = TRUE)))
+    return(as.numeric(strsplit(trimws(gsub("MediaBox *\\[|\\]", "", rawToChar(k))), " +")[[1L]])[3:4])
+  c(NA_real_, NA_real_)
+}
+
 test_that("a PDF has the size of its page", {
   pg <- exonly_page(60, 20, font = "sans"); f <- exonly_draw(pg, function(p) exonly_panel(p, 0, 20, function(pen) pen$seg(2, 10, 58, 10))); d <- tempfile("pdf-")
-  exonly_save(f, "p", dir = d, png = FALSE, quiet = TRUE); l <- readLines(file.path(d, "p.pdf"), warn = FALSE); m <- grep("/MediaBox", l, value = TRUE, useBytes = TRUE)[1L]
-  expect_equal(as.numeric(strsplit(trimws(gsub(".*MediaBox *\\[|\\].*", "", m, useBytes = TRUE)), " +")[[1L]])[3:4], c(60, 20) / 25.4 * 72, tolerance = 0.02)
+  exonly_save(f, "p", dir = d, png = FALSE, quiet = TRUE); expect_equal(pdf_size(file.path(d, "p.pdf")), c(60, 20) / 25.4 * 72, tolerance = 0.02)
+  z <- tempfile(); on.exit(unlink(z)); writeBin(c(charToRaw("1 0 obj\nstream\n"), memCompress(charToRaw("<< /MediaBox [ 0 0 170.1 56.7 ] >>"), "gzip"), charToRaw("\nendstream")), z)
+  expect_equal(pdf_size(z), c(170.1, 56.7))
 })
 
 test_that("the gene report's own numbers", {
