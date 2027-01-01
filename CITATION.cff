@@ -5,6 +5,14 @@ title: "exonly: Detect cDNA Transgenes and Exon Deletions from ATAC Cut Sites"
 authors:
   - family-names: "Xiong"
     given-names: "Qiutang"
+abstract: "Finds which gene is genetically modified in a sample from single-cell ATAC fragment files of that sample and of a control. A cDNA transgene has no introns, so it adds Tn5 cut sites to the exons of the gene it carries and not to its introns; a knockout removes those of the exons that are deleted. The R package measures both with the exon:intron cut-site odds ratio, screens all genes for a transgene or for a deletion without being told which gene to look at, and writes the tables, the figures and a report."
+keywords:
+  - single-cell ATAC-seq
+  - transgene
+  - knockout
+  - Tn5 cut sites
+  - R package
 version: 0.99.0
+date-released: 2026-12-31
 license: MIT
 repository-code: "https://github.com/xiongqiutang/exonly"
