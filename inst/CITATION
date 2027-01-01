@@ -1,7 +1,9 @@
 bibentry("Manual",
   title = "exonly: Detect cDNA Transgenes and Exon Deletions from ATAC Cut Sites",
   author = person("Qiutang", "Xiong"),
-  year = "2026",
+  year = "2027",
+  publisher = "Zenodo",
+  doi = "10.5281/zenodo.25857672",
   note = paste("R package version", meta$Version),
   url = "https://github.com/xiongqiutang/exonly",
   header = "To cite exonly, please use:")

@@ -13,6 +13,7 @@ keywords:
   - Tn5 cut sites
   - R package
 version: 0.99.0
-date-released: 2026-12-31
+date-released: 2027-01-01
+doi: 10.5281/zenodo.25857672
 license: MIT
 repository-code: "https://github.com/xiongqiutang/exonly"
